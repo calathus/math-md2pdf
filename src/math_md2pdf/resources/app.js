@@ -1,13 +1,51 @@
 'use strict';
 const $ = id => document.getElementById(id);
 let filename = 'document';
-$('file').addEventListener('change', async () => {
-  const f = $('file').files[0];
+let loadRequest = 0;
+async function loadFile(f) {
   if (!f) return;
+  const request = ++loadRequest;
+  if (!/\.(md|markdown|txt)$/i.test(f.name)) {
+    $('status').textContent = 'Choose a .md, .markdown or .txt file.'; return;
+  }
   if (f.size > 1048576) { $('status').textContent = 'File exceeds 1 MiB.'; return; }
-  try { $('source').value = await f.text(); filename = f.name.replace(/\.[^.]+$/, '') || 'document'; $('status').textContent = `Loaded ${f.name}`; }
-  catch { $('status').textContent = 'Could not read the selected file.'; }
+  try {
+    const content = await f.text();
+    if (request !== loadRequest) return;
+    $('source').value = content;
+    filename = f.name.replace(/\.[^.]+$/, '') || 'document';
+    $('error').hidden = true;
+    $('status').textContent = `Loaded ${f.name}`;
+  } catch { if (request === loadRequest) $('status').textContent = 'Could not read the selected file.'; }
+}
+$('file').addEventListener('change', () => loadFile($('file').files[0]));
+// Handle file drops anywhere on the page, without hijacking text drags.
+let dragDepth = 0;
+const isFileDrag = e => Array.from(e.dataTransfer?.types || []).includes('Files');
+const clearDrag = () => { dragDepth = 0; $('drop-zone').classList.remove('drag-active'); };
+window.addEventListener('dragenter', e => {
+  if (!isFileDrag(e)) return;
+  e.preventDefault(); dragDepth++; $('drop-zone').classList.add('drag-active');
 });
+window.addEventListener('dragover', e => {
+  if (!isFileDrag(e)) return;
+  e.preventDefault(); e.dataTransfer.dropEffect = 'copy';
+  $('drop-zone').classList.add('drag-active');
+});
+window.addEventListener('dragleave', e => {
+  if (!isFileDrag(e)) return;
+  dragDepth = Math.max(0, dragDepth - 1);
+  if (!dragDepth) clearDrag();
+});
+window.addEventListener('drop', e => {
+  if (!isFileDrag(e) && !e.dataTransfer?.files?.length) return;
+  e.preventDefault(); clearDrag();
+  const files = e.dataTransfer.files;
+  if (files.length !== 1) { $('status').textContent = 'Drop one Markdown file at a time.'; return; }
+  $('file').value = '';
+  loadFile(files[0]);
+});
+window.addEventListener('blur', clearDrag);
 async function convert(format) {
   const source = $('source').value;
   if (!source.trim()) { $('status').textContent = 'Enter or select Markdown first.'; return; }
