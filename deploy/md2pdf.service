@@ -1,0 +1,32 @@
+[Unit]
+Description=Math Markdown to PDF trusted-LAN service
+After=network.target
+
+[Service]
+Type=simple
+User=md2pdf
+Group=md2pdf
+Environment=MD2PDF_HOST=127.0.0.1
+Environment=MD2PDF_PORT=8080
+EnvironmentFile=-/etc/default/math-md2pdf
+ExecStart=/opt/math-md2pdf/venv/bin/md2pdf-server --host ${MD2PDF_HOST} --port ${MD2PDF_PORT} --jobs 2 --timeout 120
+Restart=on-failure
+RestartSec=3
+UMask=0077
+NoNewPrivileges=yes
+PrivateTmp=yes
+PrivateDevices=yes
+ProtectSystem=strict
+ProtectHome=yes
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectControlGroups=yes
+RestrictSUIDSGID=yes
+CapabilityBoundingSet=
+RestrictAddressFamilies=AF_UNIX AF_INET AF_INET6
+MemoryMax=2G
+TasksMax=64
+CPUQuota=200%
+
+[Install]
+WantedBy=multi-user.target

@@ -1,0 +1,3 @@
+# Formatting defaults are set in Options and passed as CLI variables.
+from: markdown+tex_math_dollars+tex_math_single_backslash+tex_math_double_backslash
+pdf-engine: xelatex
