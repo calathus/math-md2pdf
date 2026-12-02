@@ -3,12 +3,18 @@
 set -euo pipefail
 root="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)"
 venv="$HOME/.local/share/math-md2pdf/venv"
-for tool in python3 pandoc xelatex; do
+[[ $# -le 1 && ( $# -eq 0 || "$1" == --download-pandoc ) ]] || { echo "Usage: install.sh [--download-pandoc]" >&2; exit 2; }
+for tool in python3 xelatex; do
     if ! command -v "$tool" >/dev/null; then
         echo "Missing $tool. See README.md for apt commands." >&2; exit 1
     fi
 done
-python3 -m venv "$venv"
+[[ -x "$venv/bin/python" ]] || python3 -m venv "$venv"
+if [[ ${1:-} == --download-pandoc ]]; then
+    bash "$root/deploy/ensure-pandoc.sh" "$venv" --download
+else
+    bash "$root/deploy/ensure-pandoc.sh" "$venv"
+fi
 "$venv/bin/python" -m pip install "$root"
 mkdir -p "$HOME/.local/bin"
 for name in md2pdf md2pdf-server; do

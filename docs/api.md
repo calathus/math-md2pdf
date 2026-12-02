@@ -5,7 +5,7 @@ Base URL defaults to `http://127.0.0.1:8080`. Trusted LAN only; no authenticatio
 | Method | Path | Response |
 |---|---|---|
 | GET | `/` | Web interface |
-| GET | `/api/health` | JSON dependency presence (does not compile a document) |
+| GET | `/api/health` | JSON application version and dependency compatibility (503 on missing/old Pandoc; does not compile a document) |
 | POST | `/api/convert` | PDF attachment |
 | POST | `/api/latex` | Standalone LaTeX attachment |
 

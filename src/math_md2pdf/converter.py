@@ -2,16 +2,20 @@
 from __future__ import annotations
 
 import os
+import re
 from pathlib import Path
 import shutil
 import signal
 import subprocess
+import sys
 import tempfile
 from dataclasses import dataclass
 
 RESOURCES = Path(__file__).resolve().parent / "resources"
 READER = "markdown+tex_math_dollars+tex_math_single_backslash+tex_math_double_backslash"
 MAX_INPUT = 1024 * 1024
+MIN_PANDOC = (3, 1, 11, 1)
+MIN_PANDOC_TEXT = ".".join(map(str, MIN_PANDOC))
 
 
 class ConversionError(RuntimeError):
@@ -38,6 +42,29 @@ class Options:
                 raise ValueError(f"Invalid {name}: {getattr(self, name)!r}")
         if not 1 <= self.timeout <= 600:
             raise ValueError("Timeout must be between 1 and 600 seconds")
+
+
+def check_dependencies(*, pdf: bool = True) -> str:
+    """Return the selected Pandoc path or fail with an actionable error."""
+    private = Path(sys.executable).parent / ("pandoc.exe" if os.name == "nt" else "pandoc")
+    pandoc = str(private) if private.is_file() else shutil.which("pandoc")
+    if not pandoc:
+        raise ConversionError("Pandoc is not installed or not on PATH; see INSTALL.md")
+    try:
+        result = subprocess.run([pandoc, "--version"], capture_output=True,
+                                text=True, encoding="utf-8", errors="replace", timeout=10)
+        match = re.match(r"pandoc\s+(\d+(?:\.\d+)+)", result.stdout)
+        if result.returncode or not match:
+            raise ConversionError("Could not determine Pandoc version; see INSTALL.md")
+        version = tuple(map(int, match.group(1).split(".")))
+        if version < MIN_PANDOC:
+            raise ConversionError(f"Pandoc {match.group(1)} is unsupported; require >= "
+                                  f"{MIN_PANDOC_TEXT} (3.14 tested). See INSTALL.md.")
+    except (OSError, subprocess.TimeoutExpired) as exc:
+        raise ConversionError(f"Could not check Pandoc: {exc}") from exc
+    if pdf and not shutil.which("xelatex"):
+        raise ConversionError("XeLaTeX is not installed or not on PATH")
+    return pandoc
 
 
 def _run(args: list[str], cwd: Path, timeout: int, env: dict[str, str]) -> str:
@@ -67,11 +94,7 @@ def _run(args: list[str], cwd: Path, timeout: int, env: dict[str, str]) -> str:
 
 def _convert(source: Path, target: Path, opt: Options, *, web: bool,
              defaults: Path | None = None) -> str:
-    pandoc = shutil.which("pandoc")
-    if not pandoc:
-        raise ConversionError("Pandoc is not installed or not on PATH")
-    if opt.format == "pdf" and not shutil.which("xelatex"):
-        raise ConversionError("XeLaTeX is not installed or not on PATH")
+    pandoc = check_dependencies(pdf=opt.format == "pdf")
     args = [pandoc, "--defaults", str(defaults or RESOURCES / "defaults.yaml"),
             "--from", READER + ("-raw_tex-raw_html-raw_attribute" if web else ""),
             "--standalone", "--variable", f"papersize={opt.paper}",

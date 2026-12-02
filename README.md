@@ -2,38 +2,44 @@
 
 A portable converter for mathematical Markdown. Turn research notes into PDF or standalone LaTeX using Pandoc and XeLaTeX, with an optional repair filter for over-escaped mathematical expressions exported by AI chat tools.
 
-**Version 0.1.0** · CLI + trusted-LAN web interface · Python standard library only (external Pandoc and TeX Live required).
+**Version 0.1.1** · CLI + trusted-LAN web interface · Python standard library only (external Pandoc and TeX Live required).
 
 ## What it does
 
 - Supports dollar, single-backslash and double-backslash math delimiters.
 - Repairs the known export artifacts `\sum\_`, `f\(x)`, `\<` and `f\*g` inside parsed math nodes only.
 - Converts Markdown to PDF or standalone LaTeX; keeps the input unchanged and only replaces a CLI output after success.
-- Offers a local web page for file selection, pasted text, formatting options, PDF/TeX downloads and compiler error messages.
-- Runs on Linux/WSL2; includes proposed Windows, systemd and Docker deployment methods.
+- Offers a local web page for file selection, drag-and-drop, pasted text, formatting options, PDF/TeX downloads and compiler error messages.
+- Runs on Linux/WSL2; supports automated systemd deployment and includes proposed native Windows and Docker deployment methods.
 
 **Important:** the repair filter is a heuristic, not a general LaTeX parser. It can change valid math escapes (for example literal `\_`, spacing `\>`, and discretionary `\*`). Use `--strict-math` for properly authored Markdown, and inspect all repaired equations. It cannot fix malformed math that Pandoc does not parse as a Math node.
 
+## Installation and maintenance
+
+See [INSTALL.md](INSTALL.md) for supported tool versions, installation, the `pip install .` update workflow, Ubuntu 22.04 and LXC deployment, and frontend troubleshooting.
+
+**After `git pull`, reinstall the application (`python -m pip install .`) and restart the server.** The normal installation copies Python code and frontend resources into the virtual environment.
+
 ## Quick start — Ubuntu, Debian, Kubuntu or WSL2
 
-Install prerequisites (Python 3.10+):
+Install prerequisites (Python 3.10+). Pandoc 3.1.11.1 or newer is required; 3.14 is the tested LXC baseline; the Ubuntu 22.04 packaged version (2.9.2.1) is insufficient. See [INSTALL.md](INSTALL.md#3-ubuntu-2204-install-a-compatible-pandoc-privately) for the private binary setup before running the web application:
 
 ```bash
 sudo apt update
-sudo apt install python3 python3-venv pandoc texlive-xetex \
+sudo apt install git curl python3 python3-venv pandoc texlive-xetex \
     texlive-latex-extra texlive-fonts-recommended texlive-science
 ```
 
 From the extracted project directory (or a Git clone):
 
 ```bash
-bash deploy/install.sh
+bash deploy/install.sh --download-pandoc
 export PATH="$HOME/.local/bin:$PATH"
 md2pdf --version
 md2pdf examples/math-test.md
 ```
 
-To persist the PATH, add `export PATH="$HOME/.local/bin:$PATH"` to `~/.bashrc` if it is not already present. The installer backs up conflicting commands in `~/.local/bin`; it does not remove a previous system-wide `md2pdf` or legacy Lua filter. Use `type -a md2pdf` to check which command runs.
+The optional `--download-pandoc` flag installs Pandoc 3.14 privately on amd64 if the selected version is too old. Omit it if you have a compatible version. See INSTALL.md for checksum verification. To persist the PATH, add `export PATH="$HOME/.local/bin:$PATH"` to `~/.bashrc` if it is not already present. The installer backs up conflicting commands in `~/.local/bin`; it does not remove a previous system-wide `md2pdf` or legacy Lua filter. Use `type -a md2pdf` to check which command runs.
 
 Alternatively, use a project-local virtual environment:
 
@@ -83,25 +89,40 @@ Defaults: US Letter, 11 pt, 1 inch margins, 120-second timeout. Formatting is se
 md2pdf-server --host 127.0.0.1 --port 8080
 ```
 
-Open <http://127.0.0.1:8080/>. Choose an `.md` file or paste Markdown, adjust settings and download a PDF or TeX file. The server does not keep a document history. For the web interface, images and raw content are disabled and YAML metadata is discarded; write a title as a Markdown heading instead. Use the trusted local CLI for advanced documents with images, templates and YAML headers.
+Open <http://127.0.0.1:8080/>. Choose or drag and drop an `.md` file, or paste Markdown, adjust settings and download a PDF or TeX file. The server does not keep a document history. For the web interface, images and raw content are disabled and YAML metadata is discarded; write a title as a Markdown heading instead. Use the trusted local CLI for advanced documents with images, templates and YAML headers.
 
-### LAN / Proxmox LXC
+### Permanent LAN service (Linux / Proxmox LXC)
 
-Install the application in a general-purpose Ubuntu/Debian LXC with sufficient disk space and no sensitive data. No Docker is required. After installing the system dependencies, run:
-
-```bash
-sudo bash deploy/install-service.sh
-sudo systemctl status md2pdf
-```
-
-The service starts on loopback only. For LAN access edit `/etc/default/math-md2pdf` to set `MD2PDF_HOST` to the container's LAN address (or `0.0.0.0` if you intend all interfaces), and `MD2PDF_PORT=8080` or another free port. Then:
+Install the OS prerequisites above, then clone the project into `/opt/math-md2pdf` as an administrator. Stop any foreground converter before installing.
 
 ```bash
-sudo systemctl restart md2pdf
-journalctl -u md2pdf -f
+cd /opt/math-md2pdf
+sudo bash deploy/install-service.sh --download-pandoc
 ```
 
-Open `http://<container-LAN-IP>:8080/` from a trusted client. Set firewall rules allowing only your trusted LAN clients; do not port-forward, expose via a public tunnel, or put this service on an untrusted network. The systemd unit runs as a dedicated unprivileged account with resource limits and filesystem protections. See [deployment notes](docs/deployment.md) if your LXC restricts systemd sandbox settings.
+The installer reuses `.venv`, checks Pandoc, installs the package, runs tests and an unprivileged PDF conversion, installs and enables the systemd unit, and verifies live HTTP/PDF output. Defaults: loopback `127.0.0.1:8080`, one conversion job, half a CPU core and 2 GiB RAM. It preserves an existing `/etc/default/math-md2pdf` and backs up the existing unit.
+
+**Existing manual LXC 100 deployment:** keep the working systemd unit and update the application (after recording the known-good Git commit and pulling once to obtain the new script):
+
+```bash
+sudo bash deploy/update-service.sh http://127.0.0.1:18080
+```
+
+For initial migration to the new unit template, only if `/etc/default/math-md2pdf` does not yet exist, explicitly preserve your LAN address and port:
+
+```bash
+sudo bash deploy/install-service.sh --host 0.0.0.0 --port 18080
+```
+
+Configure trusted-client firewall restrictions before LAN binding. For routine maintenance:
+
+```bash
+sudo systemctl status md2pdf --no-pager
+sudo journalctl -u md2pdf -n 50 --no-pager
+sudo bash deploy/update-service.sh http://127.0.0.1:18080
+```
+
+Use the actual service address; the URL may be omitted with the standard installer-generated configuration. See [INSTALL.md](INSTALL.md) for recovery and service management. Documentation-only changes require only `git pull`. The converter has no authentication or TLS; never expose it through a public tunnel or port forward. Prefer a dedicated low-trust LXC.
 
 ### Optional Docker
 
@@ -130,7 +151,7 @@ See [API documentation](docs/api.md) for all options. An error response is JSON 
 
 The web service is a small Python standard-library HTTP server intended only for **trusted local or LAN users**. It is not a production or public multi-user server. It has no user authentication or TLS. TeX is a programmable language, and shell escape restrictions, Pandoc sandbox mode, per-job directories and TeX file-access settings **do not constitute complete isolation**. Do not submit unknown or hostile documents. Never expose the service publicly; keep it away from sensitive files and credentials. See [SECURITY.md](SECURITY.md).
 
-The web interface allows at most 1 MiB per input, two concurrent conversions by default, a 120-second conversion timeout, and 32 MiB per returned output. It has no database, history or external frontend dependencies. Server logs can contain compiler diagnostics (including snippets of input). Japanese-specific font configuration, image uploads, arbitrary LaTeX compilation and batch web conversion are not implemented in this release.
+The web interface allows at most 1 MiB per input, two concurrent conversions by default (one in the systemd template), a 120-second conversion timeout, and 32 MiB per returned output. It has no database, history or external frontend dependencies. Server logs can contain compiler diagnostics (including snippets of input). Japanese-specific font configuration, image uploads, arbitrary LaTeX compilation and batch web conversion are not implemented in this release.
 
 ## Development and verification
 
@@ -141,7 +162,7 @@ python -m pip install .
 python -m unittest discover -s tests -v
 ```
 
-Tests exercise the actual installed Pandoc/XeLaTeX, prior export errors, strict mode, source preservation, failed conversion behavior, web requests and limits. Dependency-specific tests skip if Pandoc or XeLaTeX is missing; install both to run the complete suite. See `TESTED.md` for observed results. GitHub Actions is configured to run the suite and upload the example PDF on Ubuntu; the workflow itself runs once pushed to GitHub.
+Tests exercise the actual installed Pandoc/XeLaTeX, prior export errors, strict mode, source preservation, failed conversion behavior, web requests and limits. Dependency-specific tests skip if Pandoc or XeLaTeX is missing; install both to run the complete suite. See `TESTED.md` for observed results. GitHub Actions is configured to test Pandoc 3.1.11.1 and 3.14 and upload example PDFs on Ubuntu; the workflow itself runs once pushed to GitHub.
 
 ## Publish your own GitHub repository
 
@@ -163,8 +184,8 @@ git push -u origin main
 Authenticate with your normal GitHub workflow. After the tests pass on GitHub, optionally tag the release:
 
 ```bash
-git tag -a v0.1.0 -m "Initial release"
-git push origin v0.1.0
+git tag -a v0.1.1 -m "Deployment and drag-and-drop update"
+git push origin v0.1.1
 ```
 
 Review the included MIT license and ownership notice before public release; change them if needed. No GitHub repository has been created or published by this package.

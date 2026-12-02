@@ -6,27 +6,23 @@ After=network.target
 Type=simple
 User=md2pdf
 Group=md2pdf
+WorkingDirectory=/opt/math-md2pdf
+Environment=HOME=/home/md2pdf
+Environment=PATH=/opt/math-md2pdf/.venv/bin:/usr/bin:/bin
+Environment=PYTHONUNBUFFERED=1
 Environment=MD2PDF_HOST=127.0.0.1
 Environment=MD2PDF_PORT=8080
+Environment=MD2PDF_JOBS=1
 EnvironmentFile=-/etc/default/math-md2pdf
-ExecStart=/opt/math-md2pdf/venv/bin/md2pdf-server --host ${MD2PDF_HOST} --port ${MD2PDF_PORT} --jobs 2 --timeout 120
+ExecStart=/opt/math-md2pdf/.venv/bin/md2pdf-server --host ${MD2PDF_HOST} --port ${MD2PDF_PORT} --jobs ${MD2PDF_JOBS} --timeout 120
 Restart=on-failure
-RestartSec=3
+RestartSec=5
 UMask=0077
-NoNewPrivileges=yes
-PrivateTmp=yes
-PrivateDevices=yes
-ProtectSystem=strict
-ProtectHome=yes
-ProtectKernelTunables=yes
-ProtectKernelModules=yes
-ProtectControlGroups=yes
-RestrictSUIDSGID=yes
-CapabilityBoundingSet=
-RestrictAddressFamilies=AF_UNIX AF_INET AF_INET6
+NoNewPrivileges=true
+PrivateTmp=true
+CPUQuota=50%
 MemoryMax=2G
 TasksMax=64
-CPUQuota=200%
 
 [Install]
 WantedBy=multi-user.target

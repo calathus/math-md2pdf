@@ -5,9 +5,11 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 import json
 import logging
 import socket
+import sys
 import threading
 from urllib.parse import parse_qs, urlsplit
-from .converter import RESOURCES, MAX_INPUT, ConversionError, Options, convert_text
+from . import __version__
+from .converter import RESOURCES, MAX_INPUT, ConversionError, Options, convert_text, check_dependencies
 
 
 class Server(ThreadingHTTPServer):
@@ -20,7 +22,7 @@ class Server(ThreadingHTTPServer):
 
 
 class Handler(BaseHTTPRequestHandler):
-    server_version = "math-md2pdf/0.1"
+    server_version = f"math-md2pdf/{__version__}"
 
     def setup(self):
         self.request.settimeout(15)
@@ -51,9 +53,11 @@ class Handler(BaseHTTPRequestHandler):
             name, kind = assets[path]
             self._send(200, (RESOURCES / name).read_bytes(), kind)
         elif path == "/api/health":
-            import shutil
-            ready = bool(shutil.which("pandoc") and shutil.which("xelatex"))
-            self._json(200 if ready else 503, {"status": "ok" if ready else "missing dependencies"})
+            try:
+                check_dependencies()
+            except ConversionError as exc:
+                return self._json(503, {"status": "unavailable", "error": str(exc)})
+            self._json(200, {"status": "ok", "version": __version__})
         else:
             self._json(404, {"error": "Not found"})
 
@@ -124,6 +128,11 @@ def main(argv=None):
     parser.add_argument("--jobs", default=2, type=int, choices=range(1, 9))
     parser.add_argument("--timeout", default=120, type=int, choices=range(1, 601), metavar="SECONDS")
     args = parser.parse_args(argv)
+    try:
+        check_dependencies()
+    except ConversionError as exc:
+        print(f"Cannot start server: {exc}", file=sys.stderr)
+        return 1
     with Server((args.host, args.port), args.jobs, args.timeout) as server:
         print(f"Listening on http://{args.host}:{server.server_port} (trusted users only)", flush=True)
         try:

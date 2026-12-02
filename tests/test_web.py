@@ -1,6 +1,8 @@
 import shutil
 import threading
 import unittest
+from unittest.mock import patch
+from math_md2pdf.converter import ConversionError
 from urllib.request import Request, urlopen
 from urllib.error import HTTPError
 from math_md2pdf.web import Server
@@ -29,13 +31,26 @@ class WebTests(unittest.TestCase):
         for path in ("/", "/app.js", "/style.css"):
             with urlopen(self.base + path, timeout=5) as response:
                 self.assertEqual(response.status, 200)
-                self.assertTrue(response.read())
+                self.assertEqual(response.headers["Cache-Control"], "no-store")
+                body = response.read()
+                self.assertTrue(body)
+                if path == "/":
+                    self.assertIn(b"drop-zone", body)
+                elif path == "/app.js":
+                    self.assertIn(b"dragover", body)
 
     def test_health(self):
         if not (shutil.which("pandoc") and shutil.which("xelatex")):
             self.skipTest("External dependencies unavailable")
         with urlopen(self.base + "/api/health", timeout=5) as response:
             self.assertIn(b'"ok"', response.read())
+
+    def test_health_incompatible_pandoc(self):
+        with patch("math_md2pdf.web.check_dependencies", side_effect=ConversionError("Unsupported Pandoc")):
+            with self.assertRaises(HTTPError) as error:
+                urlopen(self.base + "/api/health", timeout=5)
+            self.assertEqual(error.exception.code, 503)
+            self.assertIn(b"Unsupported Pandoc", error.exception.read())
 
     def test_requires_header(self):
         with self.assertRaises(HTTPError) as error:

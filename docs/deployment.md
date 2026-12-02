@@ -1,18 +1,22 @@
 # Deployment notes
 
+For the verified manual LXC setup, upgrade procedure, and Pandoc 3.14 compatibility notes, see [INSTALL.md](../INSTALL.md).
+
 ## LXC / systemd
 
-Choose a general-purpose LXC, preferably without confidential services or data. Avoid the Proxmox host and production proxy containers. The installer creates the `md2pdf` service account, installs the package into `/opt/math-md2pdf/venv`, copies the unit, and creates `/etc/default/math-md2pdf` if absent. It preserves an existing environment file and backs up an existing unit before replacement. A previous package can be upgraded by rerunning the installer from the new trusted checkout.
+Use `deploy/install-service.sh` from `/opt/math-md2pdf` after installing the OS prerequisites. It reuses `.venv`, checks Pandoc, sets up the dedicated account, runs tests, installs the unit and checks HTTP/PDF output. Pass `--download-pandoc` to obtain the pinned amd64 binary privately if required. Use loopback by default; configure trusted-LAN firewall restrictions first.
 
-Check free disk space before installing TeX Live. The package set is much larger than the application. Check whether port 8080 is free with `ss -ltnp`. Keep the default loopback binding until the LAN firewall is configured. The service is HTTP only. If a reverse proxy is used, keep it restricted to authorized trusted clients and set request size and timeout controls. Do not publish via a public Cloudflare tunnel.
+For the existing LXC 100 manual service, `bash deploy/update-service.sh http://127.0.0.1:18080` updates the application while retaining the current unit. To migrate to the template, specify `--host 0.0.0.0 --port 18080` when no `/etc/default/math-md2pdf` exists. Review any existing configuration and unit backup. See [INSTALL.md](../INSTALL.md#9-permanent-systemd-service). Automated installation and actual service startup remain to be tested on the target LXC.
+
+Choose a general-purpose LXC, preferably without confidential services or data. Avoid the Proxmox host and production proxy containers. Check free disk space before installing TeX Live and check the intended port with `ss -ltnp`. Keep loopback binding until a trusted-LAN firewall is configured. The service is HTTP only, with no authentication. Do not publish via a public tunnel.
 
 Some unprivileged LXC configurations may not allow all systemd sandbox features. If the service fails at startup, examine `journalctl -u md2pdf -b` and the specific failing directive. Do not disable isolation wholesale or grant container privileges merely to make it start. A separate low-trust LXC or Docker deployment is preferable if protections cannot work.
 
-To stop the service: `sudo systemctl disable --now md2pdf`. To remove it after backing up settings: remove the unit, `/etc/default/math-md2pdf` and `/opt/math-md2pdf`, then run `sudo systemctl daemon-reload`. Remove the dedicated service account only if no other service uses it. System TeX packages are not automatically removed.
+To stop the service: `sudo systemctl disable --now md2pdf`. To remove it after backing up settings and confirming these paths belong only to this application: remove the unit, `/etc/default/math-md2pdf` and the application checkout and virtual environment, then run `sudo systemctl daemon-reload`. Remove the dedicated service account only if no other service uses it. System TeX packages are not automatically removed.
 
 ## Docker
 
-The Dockerfile installs external packages from Debian and uses a non-root user. Compose defaults to loopback, a read-only filesystem, temporary storage and resource limits. It does not provide a complete hostile-input sandbox or disable outbound networking. No Docker runtime was available for verification in the initial build environment. Test the image before deployment.
+The Dockerfile installs external packages from Debian 13 (trixie), whose Pandoc package meets the minimum version and uses a non-root user. Compose defaults to loopback, a read-only filesystem, temporary storage and resource limits. It does not provide a complete hostile-input sandbox or disable outbound networking. No Docker runtime was available for verification in the initial build environment. Test the image before deployment.
 
 ## CLI removal
 

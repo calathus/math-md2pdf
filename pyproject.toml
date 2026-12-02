@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "math-md2pdf"
-version = "0.1.0"
+version = "0.1.1"
 description = "Mathematical Markdown to PDF and LaTeX, with optional AI-export math normalization"
 readme = "README.md"
 requires-python = ">=3.10"

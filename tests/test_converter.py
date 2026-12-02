@@ -1,8 +1,10 @@
 import shutil
+import subprocess
+from unittest.mock import patch
 import tempfile
 import unittest
 from pathlib import Path
-from math_md2pdf.converter import ConversionError, Options, convert_file, convert_text
+from math_md2pdf.converter import ConversionError, Options, convert_file, convert_text, check_dependencies
 
 EXAMPLE = Path(__file__).resolve().parents[1] / "examples" / "math-test.md"
 
@@ -12,6 +14,21 @@ class OptionTests(unittest.TestCase):
         for kw in ({"format": "html"}, {"paper": "bad"}, {"font": "9pt"}, {"margin": "0"}, {"timeout": 0}):
             with self.subTest(kw=kw), self.assertRaises(ValueError):
                 Options(**kw)
+
+    def test_old_pandoc_rejected(self):
+        with patch("math_md2pdf.converter.Path.is_file", return_value=False), \
+             patch("math_md2pdf.converter.shutil.which", return_value="/fake/pandoc"), \
+             patch("math_md2pdf.converter.subprocess.run", return_value=subprocess.CompletedProcess([], 0, "pandoc 2.9.2.1\n", "")):
+            with self.assertRaisesRegex(ConversionError, "unsupported"):
+                check_dependencies()
+
+    def test_supported_pandoc(self):
+        for version in ("3.1.11.1", "3.14"):
+            with self.subTest(version=version), \
+                 patch("math_md2pdf.converter.Path.is_file", return_value=False), \
+                 patch("math_md2pdf.converter.shutil.which", return_value="/fake/pandoc"), \
+                 patch("math_md2pdf.converter.subprocess.run", return_value=subprocess.CompletedProcess([], 0, f"pandoc {version}\n", "")):
+                self.assertEqual(check_dependencies(), "/fake/pandoc")
 
     def test_empty_and_large_web_input(self):
         for text in (" ", "x" * (1024 * 1024 + 1)):
