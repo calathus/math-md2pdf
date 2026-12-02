@@ -164,6 +164,45 @@ python -m unittest discover -s tests -v
 
 Tests exercise the actual installed Pandoc/XeLaTeX, prior export errors, strict mode, source preservation, failed conversion behavior, web requests and limits. Dependency-specific tests skip if Pandoc or XeLaTeX is missing; install both to run the complete suite. See `TESTED.md` for observed results. GitHub Actions is configured to test Pandoc 3.1.11.1 and 3.14 and upload example PDFs on Ubuntu; the workflow itself runs once pushed to GitHub.
 
+## Agent-assisted development and documentation
+
+This converter is the independent `math-md2pdf` component of KnowledgeBarn. Keep it separate from MDViewer, repository management, authentication, browser extensions and AI orchestration. The existing CLI, trusted-LAN HTTP interface and conversion behavior are the baseline to preserve.
+
+Open this Git repository as the agent's workspace. The root [AGENTS.md](AGENTS.md) defines its authority and restrictions. The current task is **B001 — baseline audit only**: inspect the existing source and run safe local checks, document findings, and stop for review. No implementation, dependency changes or deployment is authorized by B001.
+
+| Document | Purpose |
+|---|---|
+| [AGENTS.md](AGENTS.md) | Agent scope, active task, working rules and handoff. Read first. |
+| [REQUIREMENTS.md](docs/REQUIREMENTS.md) | Documented capabilities, compatibility requirements and exclusions. |
+| [ARCHITECTURE.md](docs/ARCHITECTURE.md) | Documented architecture and boundaries to verify against source. |
+| [DEVELOPMENT_PLAN.md](docs/DEVELOPMENT_PLAN.md) | Stages, deliverables and separate approval gates. |
+| [DECISIONS.md](docs/DECISIONS.md) | Decisions, rationale and approval status. |
+| [PROGRESS.md](docs/PROGRESS.md) | Active task, progress, blockers and next review gate. |
+| [VERIFICATION.md](docs/VERIFICATION.md) | Test policy, historical evidence and baseline checks. |
+| [B001-baseline-audit.md](docs/tasks/B001-baseline-audit.md) | First authorized task and acceptance criteria. |
+| [Specifications guide](docs/specifications/README.md) / [template](docs/specifications/SPEC-TEMPLATE.md) | Approved implementation specifications and their standard format. |
+| [Reports guide](docs/reports/README.md) / [template](docs/reports/REPORT-TEMPLATE.md) | Audit and implementation report format and evidence rules. |
+| [INSTALL.md](INSTALL.md) | Existing installation, maintenance and recovery procedures. |
+| [docs/api.md](docs/api.md) | Existing HTTP API contract: routes, options, headers, responses and errors. |
+| [docs/deployment.md](docs/deployment.md) | Existing LXC/systemd and Docker operational procedures and deployment limitations. |
+| [SECURITY.md](SECURITY.md) | Existing trusted-use security policy and deployment restrictions. |
+| [TESTED.md](TESTED.md) | Historical release verification, including checks not yet executed. |
+| [CHANGELOG.md](CHANGELOG.md) | Existing release history. |
+
+The original API, deployment, installation, security, verification and release-history documents remain the references for their respective subjects. The new agent documents summarize constraints and track development; they do not replace those references. Record any conflicting documentation or source behavior in the audit for review.
+
+### Development workflow
+
+1. Audit the current revision and review the results before making changes.
+2. Define a bounded change and acceptance tests in a versioned specification.
+3. Explicitly authorize that task and update the active scope in `AGENTS.md`.
+4. Implement only the authorized work, run tests and write a report.
+5. Review the evidence and authorize the next task separately.
+
+Initial agent prompt: “Read AGENTS.md and the referenced documentation. Execute B001 without changing application code or deployment configuration. Write the audit report, update progress and stop for review.”
+
+The documentation roadmap is not authorization to implement future stages. Historical results in TESTED.md are not newly executed tests. This documentation setup does not alter the release version or require application reinstallation or service restart.
+
 ## Publish your own GitHub repository
 
 This archive contains source, not an initialized Git repository. Extract it, then from the project directory:
