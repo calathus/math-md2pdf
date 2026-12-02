@@ -27,6 +27,7 @@ fi
 if [[ -f "$conf" && ( -n "$host" || -n "$port" ) ]]; then
     echo "Existing $conf is preserved; edit it manually to change the address." >&2; exit 1
 fi
+export PATH="/usr/sbin:/usr/bin:/sbin:/bin"
 for tool in python3 xelatex systemctl runuser curl; do
     command -v "$tool" >/dev/null || { echo "Missing $tool; see INSTALL.md" >&2; exit 1; }
 done
@@ -41,7 +42,7 @@ fi
 getent group md2pdf >/dev/null || { echo 'Missing md2pdf group.' >&2; exit 1; }
 install -d -m 0750 -o md2pdf -g md2pdf /home/md2pdf
 [[ -x "$venv/bin/python" ]] || python3 -m venv "$venv"
-export PATH="$venv/bin:/usr/bin:/bin"
+export PATH="$venv/bin:/usr/sbin:/usr/bin:/sbin:/bin"
 bash "$root/deploy/ensure-pandoc.sh" "$venv" ${download:+"$download"}
 # Stop before replacing the installed package; leave stopped if tests fail.
 if systemctl is-active --quiet md2pdf.service; then systemctl stop md2pdf.service; fi

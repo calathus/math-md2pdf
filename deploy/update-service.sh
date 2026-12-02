@@ -13,7 +13,8 @@ fi
 [[ $(git branch --show-current) == main ]] || { echo 'Expected main branch.' >&2; exit 1; }
 [[ -z $(git status --porcelain --untracked-files=normal) ]] || { echo 'Working tree is not clean; review changes first.' >&2; exit 1; }
 systemctl cat md2pdf.service >/dev/null
-export PATH="$root/.venv/bin:/usr/bin:/bin"
+export PATH="$root/.venv/bin:/usr/sbin:/usr/bin:/sbin:/bin"
+command -v runuser >/dev/null || { echo 'Missing runuser (util-linux); service not stopped.' >&2; exit 1; }
 bash deploy/ensure-pandoc.sh "$root/.venv"
 old=$(git rev-parse HEAD)
 git pull --ff-only origin main
