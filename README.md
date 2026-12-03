@@ -41,7 +41,7 @@ md2pdf examples/math-test.md
 
 The optional `--download-pandoc` flag installs Pandoc 3.14 privately on amd64 if the selected version is too old. Omit it if you have a compatible version. See INSTALL.md for checksum verification. To persist the PATH, add `export PATH="$HOME/.local/bin:$PATH"` to `~/.bashrc` if it is not already present. The installer backs up conflicting commands in `~/.local/bin`; it does not remove a previous system-wide `md2pdf` or legacy Lua filter. Use `type -a md2pdf` to check which command runs.
 
-Alternatively, use a project-local virtual environment:
+For a development checkout on Linux or WSL2, see [Development and verification](#development-and-verification). For manual project-local installation, use a virtual environment:
 
 ```bash
 python3 -m venv .venv
@@ -67,7 +67,7 @@ Or from Windows PowerShell in that directory:
 wsl bash -lc '~/.local/bin/md2pdf RH-reading-order.md'
 ```
 
-For native Windows, install Python 3.10+, Pandoc, and MiKTeX or TeX Live (including XeLaTeX). Confirm `python`, `pandoc` and `xelatex` are on PATH, then run `powershell -File deploy/install.ps1` from the project directory. Add the printed Scripts directory to your user PATH. MiKTeX may need to install missing packages; the native Windows service has not been tested and WSL2 is preferred for serving requests. Some timeout behavior differs on Windows because only the direct child process is killed there.
+For native Windows, follow the [PowerShell development setup](INSTALL.md#22-native-windows-development) using Python 3.10+, Pandoc 3.1.11.1+, and MiKTeX or TeX Live with XeLaTeX. MiKTeX may need to install missing packages. Native Windows execution remains unverified. WSL2 is preferred for serving requests. Some timeout behavior differs on Windows because only the direct child process is killed there.
 
 ## CLI
 
@@ -155,20 +155,23 @@ The web interface allows at most 1 MiB per input, two concurrent conversions by 
 
 ## Development and verification
 
+On Linux or WSL2, install the documented Python and XeLaTeX prerequisites, then run the project-local initializer from the repository root as your normal user.
+
 ```bash
-python3 -m venv .venv
+bash deploy/init-dev.sh --test
 source .venv/bin/activate
-python -m pip install .
-python -m unittest discover -s tests -v
+md2pdf --version
 ```
 
-Tests exercise the actual installed Pandoc/XeLaTeX, prior export errors, strict mode, source preservation, failed conversion behavior, web requests and limits. Dependency-specific tests skip if Pandoc or XeLaTeX is missing; install both to run the complete suite. See `TESTED.md` for observed results. GitHub Actions is configured to test Pandoc 3.1.11.1 and 3.14 and upload example PDFs on Ubuntu; the workflow itself runs once pushed to GitHub.
+The initializer creates or reuses `.venv` and installs the project using local build tools by default. Add `--download-pandoc` if you need the checksum-verified private Pandoc 3.14 on Linux x86_64 or aarch64. Add `--allow-pip-downloads` if build requirements are missing and you want pip to fetch them. Use `python -m unittest discover -s tests -v` after activation to rerun just the tests. Both setup paths, including the native Windows per-user installer, are documented in [INSTALL.md](INSTALL.md#21-project-local-development-on-linux-or-wsl2).
+
+The 19 tests cover installed Pandoc and XeLaTeX conversion, math repair, strict mode, file preservation, and HTTP behavior on loopback. Use compatible conversion tools to run the full suite. The [B002 report](docs/reports/B002-environment-verification.md) records the local Linux run. [TESTED.md](TESTED.md) records release verification. GitHub Actions is configured to test Pandoc 3.1.11.1 and 3.14 on Ubuntu and upload example PDFs.
 
 ## Agent-assisted development and documentation
 
 This converter is the independent `math-md2pdf` component of KnowledgeBarn. Keep it separate from MDViewer, repository management, authentication, browser extensions and AI orchestration. The existing CLI, trusted-LAN HTTP interface and conversion behavior are the baseline to preserve.
 
-Open this Git repository as the agent's workspace. The root [AGENTS.md](AGENTS.md) defines its authority and restrictions. The current task is **B001 — baseline audit only**: inspect the existing source and run safe local checks, document findings, and stop for review. No implementation, dependency changes or deployment is authorized by B001.
+Open this Git repository as the agent's workspace. The root [AGENTS.md](AGENTS.md) defines its authority and restrictions. B001, the baseline audit, has been accepted. B002, Development Environment Initialization and Verification, is complete and awaiting human review.
 
 | Document | Purpose |
 |---|---|
@@ -180,6 +183,7 @@ Open this Git repository as the agent's workspace. The root [AGENTS.md](AGENTS.m
 | [PROGRESS.md](docs/PROGRESS.md) | Active task, progress, blockers and next review gate. |
 | [VERIFICATION.md](docs/VERIFICATION.md) | Test policy, historical evidence and baseline checks. |
 | [B001-baseline-audit.md](docs/tasks/B001-baseline-audit.md) | First authorized task and acceptance criteria. |
+| [B002-environment-verification.md](docs/reports/B002-environment-verification.md) | Initialization script review and local verification results. |
 | [Specifications guide](docs/specifications/README.md) / [template](docs/specifications/SPEC-TEMPLATE.md) | Approved implementation specifications and their standard format. |
 | [Reports guide](docs/reports/README.md) / [template](docs/reports/REPORT-TEMPLATE.md) | Audit and implementation report format and evidence rules. |
 | [INSTALL.md](INSTALL.md) | Existing installation, maintenance and recovery procedures. |

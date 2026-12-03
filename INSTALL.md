@@ -38,7 +38,38 @@ pandoc --help | grep -- --sandbox
 xelatex --version | head -n 1
 ```
 
-If Pandoc is older or lacks sandbox support, follow section 3 before testing the web service. For native Windows, see the README and `deploy/install.ps1`; native Windows deployment has not been validated in the observed LXC test. WSL2 is an alternative on Windows. The rest of this guide assumes Linux or WSL2.
+If Pandoc is too old or lacks sandbox support, see section 3 before testing the web service. For a development checkout, use the corresponding procedure below.
+
+### 2.1. Project-local development on Linux or WSL2
+
+Install the Python 3.10+ virtual environment and XeLaTeX prerequisites above, then run from the repository root as your normal user. With a compatible Pandoc and the local Python build tools available, initialize the checkout and run the existing tests as follows.
+
+```bash
+bash deploy/init-dev.sh --test
+source .venv/bin/activate
+command -v pandoc
+pandoc --version
+md2pdf --version
+```
+
+[`deploy/init-dev.sh`](deploy/init-dev.sh) creates or reuses the checkout's `.venv` and installs the package there with pip. It checks Python, Pandoc, and XeLaTeX, and uses local build tools by default. It leaves system packages and service configuration alone. Rerun the initializer after package or bundled resource changes, or add `--test` whenever you want it to run the 19-test suite. From an initialized checkout, run tests alone with `python -m unittest discover -s tests -v` after activation. The web tests use a temporary loopback server.
+
+- If Pandoc is missing or below 3.1.11.1, use `bash deploy/init-dev.sh --download-pandoc --test`. On Linux x86_64 and aarch64 the initializer selects the Pandoc 3.14 archive, checks its pinned SHA-256, and installs the executable at `.venv/bin/pandoc`. Activation puts that directory first on `PATH`.
+- If pip reports missing local build requirements and network access is intended, add `--allow-pip-downloads` to the initializer command. This option lets pip obtain build requirements and can be combined with `--download-pandoc` and `--test`.
+- `bash deploy/init-dev.sh --help` lists the options. See section 4 for conversion checks.
+
+### 2.2. Native Windows development
+
+Install Python 3.10+, Pandoc 3.1.11.1 or newer, and XeLaTeX from TeX Live or MiKTeX. Make `python`, `pandoc`, and `xelatex` available on `PATH`. From the repository root in PowerShell, run the existing per-user installer and use its environment to verify the installation.
+
+```powershell
+powershell -File .\deploy\install.ps1
+$DevScripts = Join-Path $env:LOCALAPPDATA 'math-md2pdf\venv\Scripts'
+& (Join-Path $DevScripts 'md2pdf.exe') --version
+& (Join-Path $DevScripts 'python.exe') -m unittest discover -s tests -v
+```
+
+[`deploy/install.ps1`](deploy/install.ps1) checks for the three external commands and the minimum Pandoc version, creates the virtual environment under `%LOCALAPPDATA%\math-md2pdf\venv`, and installs the checkout with pip's normal build workflow. Pip may obtain build requirements from its configured index. Run the tests separately as shown. The explicit paths let you use the environment without changing your user `PATH`. Native Windows execution remains unverified in B002. For WSL2, follow the Linux procedure above.
 
 ## 3. Ubuntu 22.04: install a compatible Pandoc privately
 

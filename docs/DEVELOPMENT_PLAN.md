@@ -4,13 +4,14 @@ The project already exists. Establish evidence before altering it. Each stage re
 
 | Stage | Deliverable | Approval gate |
 |---|---|---|
-| B001 — baseline audit | Inventory, verified architecture, regression results, gaps and risk report | Review current state; no code changes |
-| B002 — baseline reconciliation | Agreed requirements, architecture and decision records based on audit | User approves documentation and priorities |
+| B001 — Baseline Audit | Inventory, architecture, regression results, gaps, and [audit report](reports/B001-baseline-audit.md) | Complete and accepted by the user |
+| B002 — Development Environment Initialization and Verification | Review setup scripts, document Linux/WSL2 and Windows setup, verify the existing Linux `.venv` with 19 regressions and PDF, LaTeX, and strict-math checks, and record results in the [B002 report](reports/B002-environment-verification.md) | Complete. Human review pending. Windows script review was static. |
+| Baseline reconciliation (candidate) | Agreed requirements, architecture and decision records based on the audit | Separate authorization and agreed priorities |
 | D001 — stabilization (if necessary) | Individually specified fixes with regression tests | Approve each bounded change |
 | D002 — interface consolidation (if needed) | Documented CLI/web contracts and compatibility tests | Approve concrete interface requirements |
 | D003 — integration readiness (future) | Approved integration contract for separate KnowledgeBarn components | Review security and integration design |
 | D004 — operational changes (future) | Explicitly approved deployment/security verification plan | Separate production authorization |
 
-Only B001 is active. D001 onward are candidate stages, not promised features. Do not invent an implementation backlog until the audit identifies actual needs.
+B002 is the most recent authorized task. The project is at its human review gate. Baseline reconciliation and the D-series stages remain candidates and require separate user authorization.
 
 For each subsequent task: establish revision and scope, record acceptance criteria, implement, verify, write a report, and stop for review.
